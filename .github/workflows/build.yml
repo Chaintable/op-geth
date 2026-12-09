@@ -1,21 +1,19 @@
 name: "Build new artifacts"
 
+# PR builds only. Images are published by the release workflow from the release branch and tags.
 on:
   pull_request:
     branches:
       - "opbnb"
-  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
-  AWS_REGION: us-east-1
   REGISTRY: public.ecr.aws/b2h7a5c4/chaintable
   IMAGE: op-geth
   DOCKERFILE: Dockerfile.debank
-  CHAINS: "opbnb"
 
 jobs:
   build-artifacts:
@@ -30,7 +28,6 @@ jobs:
     runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
-      id-token: write
     steps:
       - name: Install Go
         uses: actions/setup-go@v2
@@ -46,18 +43,6 @@ jobs:
         run: |
           echo "REVISION=$(git rev-parse --short=8 HEAD)" >> $GITHUB_ENV
 
-      - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
-          aws-region: ${{ env.AWS_REGION }}
-
-      - name: Login to Amazon ECR
-        id: login-ecr
-        uses: aws-actions/amazon-ecr-login@v2
-        with:
-          registry-type: public
-
       - name: Set up Buildx
         uses: docker/setup-buildx-action@v3
 
@@ -66,44 +51,7 @@ jobs:
         with:
           file: ${{ env.DOCKERFILE }}
           context: .
-          push: true
+          push: false
           tags: ${{ env.REGISTRY }}/${{ env.IMAGE }}:${{ matrix.arch }}-${{ env.REVISION }}
           provenance: false
 
-  merge-docker-manifest:
-    runs-on: ubuntu2404-linux-x86-64-16c
-    needs: build-artifacts
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v2
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-
-      - name: Set env
-        run: |
-          echo "REVISION=$(git rev-parse --short=8 HEAD)" >> $GITHUB_ENV
-
-      - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
-          aws-region: ${{ env.AWS_REGION }}
-
-      - name: Login to Amazon ECR
-        id: login-ecr
-        uses: aws-actions/amazon-ecr-login@v2
-        with:
-          registry-type: public
-
-      - name: Set up Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Merge manifest and alias opBNB writer
-        run: |
-          docker buildx imagetools create --tag ${REGISTRY}/${IMAGE}:${REVISION} ${REGISTRY}/${IMAGE}:amd64-${REVISION} ${REGISTRY}/${IMAGE}:arm64-${REVISION}
-          for c in ${CHAINS}; do
-            docker buildx imagetools create --tag ${REGISTRY}/${c}-writer:${REVISION} ${REGISTRY}/${IMAGE}:${REVISION}
-          done
