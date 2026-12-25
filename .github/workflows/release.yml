@@ -1,0 +1,48 @@
+name: Release op-geth image
+
+on:
+  release:
+    types: [created]
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: us-east-1
+  IMAGE: public.ecr.aws/b2h7a5c4/chaintable/op-geth
+  # Trusted for release tags (v*).
+  AWS_ROLE_ARN: arn:aws:iam::294354037686:role/chaintable-op-geth-ecr-public-publish
+
+jobs:
+  build-and-push:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      # Only the version tag is published: no `latest` and no per-chain writer alias.
+      - name: Build and verify image
+        run: |
+          docker build --build-arg "COMMIT=${GITHUB_SHA}" --build-arg "VERSION=${GITHUB_REF_NAME}" \
+            --tag "${IMAGE}:${GITHUB_REF_NAME}" .
+          docker run --rm --network none "${IMAGE}:${GITHUB_REF_NAME}" version
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Log in to Amazon ECR Public
+        uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783 # v2.2.0
+        with:
+          registry-type: public
+
+      - name: Push image
+        run: docker push "${IMAGE}:${GITHUB_REF_NAME}"
