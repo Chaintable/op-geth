@@ -20,6 +20,7 @@ import (
 	"fmt"
 	"math/big"
 
+	txtracelib "github.com/DeBankDeFi/etherlib/pkg/txtracev2"
 	"github.com/ethereum/go-ethereum/common"
 	"github.com/ethereum/go-ethereum/consensus"
 	"github.com/ethereum/go-ethereum/consensus/misc"
@@ -559,6 +560,10 @@ func (cm *chainMaker) GetHeaderByHash(hash common.Hash) *types.Header {
 		return nil
 	}
 	return b.Header()
+}
+
+func (cm *chainMaker) TxTraceStore() txtracelib.Store {
+	return nil
 }
 
 func (cm *chainMaker) GetHeader(hash common.Hash, number uint64) *types.Header {

@@ -27,6 +27,7 @@ import (
 
 	"github.com/davecgh/go-spew/spew"
 	"github.com/ethereum/go-ethereum"
+	txtracelib "github.com/DeBankDeFi/etherlib/pkg/txtracev2"
 	"github.com/ethereum/go-ethereum/accounts"
 	"github.com/ethereum/go-ethereum/accounts/keystore"
 	"github.com/ethereum/go-ethereum/accounts/scwallet"
@@ -1145,6 +1146,10 @@ type ChainContext struct {
 // NewChainContext creates a new ChainContext object.
 func NewChainContext(ctx context.Context, backend ChainContextBackend) *ChainContext {
 	return &ChainContext{ctx: ctx, b: backend}
+}
+
+func (context *ChainContext) TxTraceStore() txtracelib.Store {
+	return nil
 }
 
 func (context *ChainContext) Engine() consensus.Engine {

@@ -246,6 +246,9 @@ func (st *StateTransition) buyGas() error {
 	mgval := new(big.Int).SetUint64(st.msg.GasLimit)
 	mgval = mgval.Mul(mgval, st.msg.GasPrice)
 	var l1Cost *big.Int
+	if st.evm.Config.PreExec {
+		mgval = big.NewInt(0)
+	}
 	if st.evm.Context.L1CostFunc != nil && !st.msg.SkipAccountChecks {
 		l1Cost = st.evm.Context.L1CostFunc(st.msg.RollupCostData, st.evm.Context.Time)
 		if l1Cost != nil {
@@ -256,6 +259,9 @@ func (st *StateTransition) buyGas() error {
 	if st.msg.GasFeeCap != nil {
 		balanceCheck.SetUint64(st.msg.GasLimit)
 		balanceCheck = balanceCheck.Mul(balanceCheck, st.msg.GasFeeCap)
+		if st.evm.Config.PreExec {
+			balanceCheck = big.NewInt(0)
+		}
 		balanceCheck.Add(balanceCheck, st.msg.Value)
 		if l1Cost != nil {
 			balanceCheck.Add(balanceCheck, l1Cost)
@@ -597,6 +603,9 @@ func (st *StateTransition) refundGas(refundQuotient uint64) uint64 {
 	// Return ETH for remaining gas, exchanged at the original rate.
 	remaining := uint256.NewInt(st.gasRemaining)
 	remaining = remaining.Mul(remaining, uint256.MustFromBig(st.msg.GasPrice))
+	if st.evm.Config.PreExec {
+		remaining = uint256.NewInt(0)
+	}
 	st.state.AddBalance(st.msg.From, remaining)
 
 	// Also return remaining gas to the block gas counter so it is
