@@ -23,6 +23,7 @@ import (
 	"strings"
 	"testing"
 
+	txtracelib "github.com/DeBankDeFi/etherlib/pkg/txtracev2"
 	"github.com/ethereum/go-ethereum/accounts/abi"
 	"github.com/ethereum/go-ethereum/common"
 	"github.com/ethereum/go-ethereum/consensus"
@@ -237,6 +238,10 @@ func (d *dummyChain) Engine() consensus.Engine {
 }
 
 // GetHeader returns the hash corresponding to their hash.
+func (d *dummyChain) TxTraceStore() txtracelib.Store {
+	return nil
+}
+
 func (d *dummyChain) GetHeader(h common.Hash, n uint64) *types.Header {
 	d.counter++
 	parentHash := common.Hash{}
